@@ -35,7 +35,7 @@
     <div id="msg" style="margin-top:10px;color:red"></div>
   </div>
 
-  <script src="/assets/js/dev-users.js"></script>
+  <script src="../assets/js/dev-users.js" onload="console.log('dev-users loaded')"></script>
   <script>
   document.getElementById('registerForm').addEventListener('submit', async function(e) {
     e.preventDefault();
