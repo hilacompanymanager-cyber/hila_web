@@ -35,6 +35,7 @@
     <div id="msg" style="margin-top:10px;color:red"></div>
   </div>
 
+  <script src="/assets/js/dev-users.js"></script>
   <script>
   document.getElementById('registerForm').addEventListener('submit', async function(e) {
     e.preventDefault();
@@ -49,23 +50,36 @@
 
     const msg = document.getElementById('msg');
     try {
-      const res = await fetch('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-
-      const text = await res.text();
-      let json = null;
-      try { json = JSON.parse(text); } catch (_) { /* not JSON response */ }
-
-      if (res.ok) {
-        msg.style.color = 'green';
-        msg.textContent = (json && (json.message || json.success)) || 'Registered. Redirecting to login...';
-        setTimeout(() => location.href='/pages/login.php', 1200);
+      // Use dev fallback helper if available
+      if (window.__DEV_USERS__ && typeof window.__DEV_USERS__.postToUsers === 'function') {
+        const result = await window.__DEV_USERS__.postToUsers(data);
+        if (result.ok) {
+          msg.style.color = 'green';
+          msg.textContent = (result.json && (result.json.message || result.json.success)) || 'Registered. Redirecting to login...';
+          setTimeout(() => location.href='/pages/login.php', 1200);
+        } else {
+          msg.style.color = 'red';
+          msg.textContent = (result.json && (result.json.error || result.json.message)) || result.text || 'Registration failed';
+        }
       } else {
-        msg.style.color = 'red';
-        msg.textContent = (json && (json.error || json.message)) || text || 'Registration failed';
+        const res = await fetch('/api/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        const text = await res.text();
+        let json = null;
+        try { json = JSON.parse(text); } catch (_) { /* not JSON response */ }
+
+        if (res.ok) {
+          msg.style.color = 'green';
+          msg.textContent = (json && (json.message || json.success)) || 'Registered. Redirecting to login...';
+          setTimeout(() => location.href='/pages/login.php', 1200);
+        } else {
+          msg.style.color = 'red';
+          msg.textContent = (json && (json.error || json.message)) || text || 'Registration failed';
+        }
       }
     } catch (err) {
       msg.style.color = 'red';
