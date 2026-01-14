@@ -71,6 +71,15 @@ const translations = {
         submitConfirmation: "Type 'yes' to submit the collected project to the design team.",
         submissionSuccess: "Submitted successfully. Our team will contact you shortly.",
         submissionFailed: "Submission failed. Please check your backend settings.",
+        design_ai_prefix: "Design AI:",
+        
+        // WhatsApp and handoff templates
+        wa_contact_message: "Hello, I'd like to get in touch regarding: {text}",
+        wa_contact_label: "Chat on WhatsApp",
+        wa_contact_admin_text: "For faster contact you can reach us on WhatsApp:",
+        wa_design_summary_pre: "Summary:\n{summary}\n\nAI Notes:\n{notes}\n\nAttachments: {attachments}",
+        wa_design_admin_text: "For further coordination and final steps, you can continue via WhatsApp:",
+        wa_attachments_label: "Attachments:",
         
         // Footer
         footerAbout: "About Hila",
@@ -170,6 +179,15 @@ const translations = {
         chatResponse1: "شكرًا لرسالتك! كيف يمكننا مساعدتك في مشروع التصميم الداخلي؟",
         chatResponse2: "يسعدنا مناقشة مشروعك، ما نوع المساحة التي تريد تصميمها؟",
         chatResponse3: "سيتواصل معك فريقنا قريبًا. در همین حین می‌توانید نمونه‌کارها را بررسی کنید!",
+        design_ai_prefix: "Design AI:",
+        
+        // WhatsApp and handoff templates
+        wa_contact_message: "مرحبًا، أود التواصل بخصوص: {text}",
+        wa_contact_label: "الدردشة على واتساب",
+        wa_contact_admin_text: "للتواصل السريع، يمكنك التواصل معنا على واتساب:",
+        wa_design_summary_pre: "الملخص:\n{summary}\n\nملاحظات الذكاء الاصطناعي:\n{notes}\n\nالمرفقات: {attachments}",
+        wa_design_admin_text: "لمتابعة التنسيق النهائي، يمكنك المتابعة عبر واتساب:",
+        wa_attachments_label: "المرفقات:",
         
         // Footer
         footerAbout: "حول هيلا",
@@ -208,6 +226,23 @@ const translations = {
         invalidEmail: "يرجى إدخال عنوان بريد إلكتروني صحيح.",
         passwordMismatch: "كلمات المرور غير متطابقة.",
         requiredField: "هذا الحقل مطلوب."
+    },
+    fa: {
+        // Chat
+        chatTitle: "چت زنده",
+        chatPlaceholder: "پیام خود را بنویسید...",
+        chatWelcome: "خوش آمدید! چگونه می‌توانیم به شما کمک کنیم؟",
+        chatResponse1: "از پیام شما ممنونیم! چگونه می‌توانیم در پروژه طراحی داخلی کمک کنیم؟",
+        chatResponse2: "خوشحال می‌شوم درباره پروژه شما صحبت کنم. چه نوع فضایی مد نظر دارید؟",
+        chatResponse3: "تیم ما به زودی با شما تماس خواهد گرفت. تا آن زمان می‌توانید نمونه‌کارها را ببینید.",
+        design_ai_prefix: "Design AI:",
+        // WhatsApp and handoff templates
+        wa_contact_message: "Hello, I'd like to get in touch regarding: {text}",
+        wa_contact_label: "Chat on WhatsApp",
+        wa_contact_admin_text: "برای تماس سریع‌تر می‌توانید از واتس‌اپ استفاده کنید:",
+        wa_design_summary_pre: "Summary:\n{summary}\n\nAI Notes:\n{notes}\n\nAttachments: {attachments}",
+        wa_design_admin_text: "برای هماهنگی بیشتر می‌توانید از طریق واتس‌اپ ادامه دهید:",
+        wa_attachments_label: "Attachments:",
     },
     de: {
         // Navigation
@@ -269,6 +304,15 @@ const translations = {
         chatResponse1: "Vielen Dank für Ihre Nachricht! Wie können wir Ihnen bei Ihrem Innenraumprojekt helfen?",
         chatResponse2: "Gerne bespreche ich Ihr Projekt. Welche Art von Raum möchten Sie gestalten?",
         chatResponse3: "Unser Team wird sich in Kürze bei Ihnen melden. Schauen Sie sich bis dahin gern unser Portfolio an!",
+        design_ai_prefix: "Design AI:",
+        
+        // WhatsApp and handoff templates
+        wa_contact_message: "Hello, I'd like to get in touch regarding: {text}",
+        wa_contact_label: "Chat on WhatsApp",
+        wa_contact_admin_text: "For faster contact you can reach us on WhatsApp:",
+        wa_design_summary_pre: "Summary:\n{summary}\n\nAI Notes:\n{notes}\n\nAttachments: {attachments}",
+        wa_design_admin_text: "For further coordination and final steps, you can continue via WhatsApp:",
+        wa_attachments_label: "Attachments:",
         
         // Footer
         footerAbout: "Über Hila",
@@ -718,16 +762,37 @@ function addChatMessage(message, sender, timestamp) {
     const messageElement = document.createElement('div');
     messageElement.className = `chat-message ${sender}`;
 
-    const text = document.createElement('div');
-    text.className = 'chat-text';
-    text.textContent = message;
-
     const timeEl = document.createElement('div');
     timeEl.className = 'chat-time';
     timeEl.textContent = formatTime(timestamp ? new Date(timestamp) : new Date());
 
-    messageElement.appendChild(text);
-    messageElement.appendChild(timeEl);
+    // Support file objects: { type: 'file', name, dataUrl }
+    if (message && typeof message === 'object' && message.type === 'file') {
+        const wrap = document.createElement('div');
+        wrap.className = 'chat-file';
+
+        const img = document.createElement('img');
+        img.className = 'chat-image';
+        img.src = message.dataUrl;
+        img.alt = message.name || 'attachment';
+        img.loading = 'lazy';
+
+        const caption = document.createElement('div');
+        caption.className = 'chat-text';
+        caption.textContent = message.name || 'file';
+
+        wrap.appendChild(img);
+        wrap.appendChild(caption);
+
+        messageElement.appendChild(wrap);
+        messageElement.appendChild(timeEl);
+    } else {
+        const text = document.createElement('div');
+        text.className = 'chat-text';
+        text.textContent = typeof message === 'string' ? message : String(message);
+        messageElement.appendChild(text);
+        messageElement.appendChild(timeEl);
+    }
 
     chatMessages.appendChild(messageElement);
     chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -1059,8 +1124,9 @@ const designerFlow = {
                 reader.onload = (e) => {
                     const dataUrl = e.target.result;
                     this.attachments.push({ name: file.name, dataUrl });
-                    addChatMessage(`[file] ${file.name}`, 'user', now);
-                    saveChatMessage(`[file] ${file.name}`, false, now);
+                    // Render the file inline in chat and save full object so it persists
+                    addChatMessage({ type: 'file', name: file.name, dataUrl }, 'user', now);
+                    saveChatMessage({ type: 'file', name: file.name, dataUrl }, false, now);
                 };
                 if (file.size > 2 * 1024 * 1024) {
                     addChatMessage(`File ${file.name} is too large and was skipped (limit 2MB).`, 'admin');
@@ -1106,27 +1172,37 @@ const designerFlow = {
             submitDesign(payload).then(resp => {
                 removeTypingIndicator();
                 const reply = (resp && (resp.reply || resp.text || resp.message)) || 'Design assistant completed the analysis.';
-                addChatMessage('Design AI: ' + reply, 'admin');
+                addChatMessage(t('design_ai_prefix') + ' ' + reply, 'admin');
                 saveChatMessage('Design assistant response: ' + reply, true, new Date().toISOString());
 
                 const wa = getWhatsAppNumber();
-                const pre = encodeURIComponent(`Summary:%0A${summary}%0A%0AAI Notes:%0A${String(reply).slice(0,500)}`);
+                // include attachments names in the WhatsApp prefill (can't attach files automatically via wa.me)
+                const attachmentsList = (payload && payload.attachments && payload.attachments.length) ? payload.attachments.map(a => a.name || a).join(', ') : t('wa_attachments_label') + ' None';
+                const template = t('wa_design_summary_pre') || `Summary:\n{summary}\n\nAI Notes:\n{notes}\n\nAttachments: {attachments}`;
+                const preText = template.replace('{summary}', summary).replace('{notes}', String(reply).slice(0,500)).replace('{attachments}', attachmentsList);
+                const pre = encodeURIComponent(preText);
                 const waUrl = `https://wa.me/${wa}?text=${pre}`;
-                addChatLink('برای ادامه گفتگو و هماهنگی نهایی می‌توانید از واتس‌اپ استفاده کنید.', waUrl, 'چت در واتساپ');
+                addChatMessage(t('wa_design_admin_text') || 'For further coordination and final steps, you can continue via WhatsApp:', 'admin');
+                addChatLink(t('wa_contact_label') || 'Chat on WhatsApp', waUrl, t('wa_contact_label') || 'Chat on WhatsApp');
             }).catch(err => {
                 removeTypingIndicator();
                 addChatMessage('Submission failed: ' + err.message, 'admin');
                 const wa = getWhatsAppNumber();
-                const pre = encodeURIComponent(`Summary:%0A${summary}`);
+                const template = t('wa_design_summary_pre') || `Summary:\n{summary}`;
+                const preText = template.replace('{summary}', summary).replace('{notes}', '').replace('{attachments}', '');
+                const pre = encodeURIComponent(preText);
                 const waUrl = `https://wa.me/${wa}?text=${pre}`;
-                addChatLink('در حال حاضر ارسال به سرور ممکن نیست؛ برای پیگیری از واتس‌اپ استفاده کنید.', waUrl, 'چت در واتساپ');
+                addChatMessage(t('wa_design_admin_text') || 'For further coordination and final steps, you can continue via WhatsApp:', 'admin');
+                addChatLink(t('wa_contact_label') || 'Chat on WhatsApp', waUrl, t('wa_contact_label') || 'Chat on WhatsApp');
             });
         } else {
-            addChatMessage('Backend not configured. I will provide a WhatsApp link so you can continue with our team.', 'admin');
+            addChatMessage(t('wa_design_admin_text') || 'Backend not configured. I will provide a WhatsApp link so you can continue with our team.', 'admin');
             const wa = getWhatsAppNumber();
-            const pre = encodeURIComponent(`Summary:%0A${summary}`);
+            const template = t('wa_design_summary_pre') || `Summary:\n{summary}`;
+            const preText = template.replace('{summary}', summary).replace('{notes}', '').replace('{attachments}', '');
+            const pre = encodeURIComponent(preText);
             const waUrl = `https://wa.me/${wa}?text=${pre}`;
-            addChatLink('برای پیش‌برد سریع پروژه، می‌توانید این خلاصه را مستقیماً در واتس‌اپ با ما به اشتراک بگذارید.', waUrl, 'چت در واتساپ');
+            addChatLink(t('wa_contact_label') || 'Chat on WhatsApp', waUrl, t('wa_contact_label') || 'Chat on WhatsApp');
         }
     }
 };
@@ -1140,7 +1216,7 @@ async function sendToBackend(message) {
     const headers = { 'Content-Type': 'application/json' };
     if (settings.apiKey) headers['x-api-key'] = settings.apiKey;
 
-    const resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ message }) });
+    const resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ message, language: currentLanguage }) });
     if (!resp.ok) throw new Error('Backend returned ' + resp.status);
     try { return await resp.json(); } catch (e) { return { text: await resp.text() }; }
 }
@@ -1154,6 +1230,8 @@ async function submitDesign(payload) {
     const headers = { 'Content-Type': 'application/json' };
     if (settings.apiKey) headers['x-api-key'] = settings.apiKey;
 
+    // include language hint to help backend respond in the user's language
+    payload.language = currentLanguage;
     const resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) });
     if (!resp.ok) throw new Error('Backend returned ' + resp.status);
     try { return await resp.json(); } catch (e) { return { text: await resp.text() }; }
@@ -1206,7 +1284,7 @@ function handleUserInputMessage(text) {
         sendToBackend(text).then(res => {
             removeTypingIndicator();
             const reply = (res && (res.reply || res.text || res.message)) || 'Received response';
-            addChatMessage(reply, 'admin');
+            addChatMessage(t('design_ai_prefix') + ' ' + reply, 'admin');
             saveChatMessage(reply, true, new Date().toISOString());
         }).catch(err => {
             removeTypingIndicator();
@@ -1261,12 +1339,15 @@ function sendChatMessage() {
     // Classify intent (ensure Enter/send path behaves like the original send logic)
     const intent = classifyMessageIntent(text);
     if (intent === 'contact') {
-        const encoded = encodeURIComponent(`سلام، من می‌خواهم درباره تماس صحبت کنم: ${text}`);
+        // localized prefilled WhatsApp text
+        const template = t('wa_contact_message') || "Hello, I'd like to get in touch regarding: {text}";
+        const waText = template.replace('{text}', text);
+        const encoded = encodeURIComponent(waText);
         const wa = getWhatsAppNumber();
         const waUrl = `https://wa.me/${wa}?text=${encoded}`;
         console.log('handle contact intent ->', waUrl);
-        addChatMessage('برای تماس سریع‌تر می‌توانید از واتس‌اپ استفاده کنید. روی لینک زیر بزنید:', 'admin');
-        addChatLink('برای چت در واتساپ کلیک کنید', waUrl, 'چت در واتساپ');
+        addChatMessage(t('wa_contact_admin_text') || 'For faster contact you can reach us on WhatsApp:', 'admin');
+        addChatLink(t('wa_contact_label') || 'Chat on WhatsApp', waUrl, t('wa_contact_label') || 'Chat on WhatsApp');
         return;
     }
 
@@ -1290,7 +1371,7 @@ function sendChatMessage() {
         sendToBackend(text).then(res => {
             removeTypingIndicator();
             const reply = (res && (res.reply || res.text || res.message)) || 'Received response';
-            addChatMessage(reply, 'admin', new Date().toISOString());
+            addChatMessage(t('design_ai_prefix') + ' ' + reply, 'admin', new Date().toISOString());
             saveChatMessage(reply, true, new Date().toISOString());
         }).catch(err => {
             removeTypingIndicator();

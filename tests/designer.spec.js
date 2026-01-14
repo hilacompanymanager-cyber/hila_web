@@ -45,11 +45,56 @@ test('intent classifier — contact becomes WhatsApp link', async ({ page }) => 
   await expect(link).toBeVisible();
   const href = await link.getAttribute('href');
   expect(href).toContain('wa.me');
+  // ensure updated WhatsApp number is used
+  expect(href).toContain('905375568287');
+  const encoded = href.split('?text=')[1] || '';
+  const decoded = decodeURIComponent(encoded);
+  // user message should be present in the prefilled text
+  expect(decoded).toContain('میخوام تماس بگیرم با واتساپ');
+  // english template prefix should be present for default language
+  expect(decoded).toContain("Hello, I'd like to get in touch regarding:");
 });
 
-test('designer flow end-to-end with backend mock and file upload', async ({ page }) => {
+test('contact prefill is localized when language changed', async ({ page }) => {
+  // switch to Arabic and send a contact message
+  await page.evaluate(()=>switchLanguage('ar'));
+  await page.waitForTimeout(100);
+  await page.evaluate(() => {
+    const chatToggle = document.querySelector('.chat-toggle');
+    const chatWindow = document.querySelector('.chat-window');
+    if (chatWindow) { chatWindow.classList.add('active'); chatWindow.setAttribute('aria-hidden', 'false'); }
+    if (chatToggle) chatToggle.setAttribute('aria-expanded', 'true');
+    try { if (window.loadChatHistory) window.loadChatHistory(); } catch (e) {}
+  });
+  await page.waitForSelector('.chat-input:visible');
+  await page.fill('.chat-input', 'تماس واتساپ');
+  await page.press('.chat-input', 'Enter');
+  await page.waitForTimeout(500);
+  const link = page.locator('.chat-link');
+  await expect(link).toBeVisible();
+  const href = await link.getAttribute('href');
+  expect(href).toContain('905375568287');
+  const encoded = href.split('?text=')[1] || '';
+  const decoded = decodeURIComponent(encoded);
+  // Arabic prefix should be used
+  expect(decoded.startsWith('مرحبًا')).toBeTruthy();
+  // user message should be included (we sent 'تماس واتساپ')
+  expect(decoded).toContain('تماس واتساپ');
+});
+
+test('designer flow end-to-end with backend mock and file upload', async ({ page }) => { 
   // Intercept the design POST and return a mock reply
   await page.route('**/api/design', async (route) => {
+    const req = route.request();
+    try {
+      const post = JSON.parse(req.postData() || '{}');
+      // ensure language was sent and attachments are present
+      expect(post.language).toBe('en');
+      expect(post.attachments && post.attachments.length > 0).toBeTruthy();
+      expect(post.attachments[0].name).toContain('sample.png');
+    } catch(e) {
+      throw e;
+    }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reply: 'Mock AI suggestions: Use natural wood and neutral palette.' }) });
   });
 
@@ -118,4 +163,12 @@ test('designer flow end-to-end with backend mock and file upload', async ({ page
 
   // WhatsApp link should be visible after finishing
   await expect(page.locator('.chat-link')).toBeVisible();
+  // verify WhatsApp prefill includes attachments and the uploaded file name
+  const waLink = page.locator('.chat-link').last();
+  await expect(waLink).toBeVisible();
+  const waHref = await waLink.getAttribute('href');
+  const waEncoded = waHref.split('?text=')[1] || '';
+  const waDecoded = decodeURIComponent(waEncoded);
+  expect(waDecoded).toContain('Attachments:');
+  expect(waDecoded).toContain('sample.png');
 });

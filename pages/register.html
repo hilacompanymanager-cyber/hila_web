@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Hila Design</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo1.png">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo-container">
+                    <a href="../index.html">
+                        <img src="../assets/images/logo5.png" alt="Hila Design" class="logo">
+                    </a>
+                </div>
+                
+                <div class="language-selector">
+                    <button class="lang-btn active" data-lang="en">EN</button>
+                    <button class="lang-btn" data-lang="ar">AR</button>
+                    <button class="lang-btn" data-lang="de">DE</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Register Section -->
+    <section class="section" style="margin-top: 80px; min-height: calc(100vh - 80px); display: flex; align-items: center;">
+        <div class="container">
+            <div class="flex justify-center">
+                <div class="card" style="max-width: 500px; width: 100%;">
+                    <div class="card-header text-center">
+                        <h2 data-translate="registerTitle">Create New Account</h2>
+                        <p>Join Hila Design and start your interior design journey.</p>
+                    </div>
+                    
+                    <div class="card-body">
+                        <form id="registerForm">
+                            <div class="grid grid-2 gap-md">
+                                <div class="form-group">
+                                    <label for="firstName" class="form-label" data-translate="firstName">First Name</label>
+                                    <input type="text" id="firstName" name="firstName" class="form-input" required placeholder="Enter first name">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="lastName" class="form-label" data-translate="lastName">Last Name</label>
+                                    <input type="text" id="lastName" name="lastName" class="form-input" required placeholder="Enter last name">
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="email" class="form-label" data-translate="email">Email</label>
+                                <input type="email" id="email" name="email" class="form-input" required placeholder="Enter your email">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="phone" class="form-label" data-translate="phone">Phone</label>
+                                <input type="tel" id="phone" name="phone" class="form-input" placeholder="Enter your phone number">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="password" class="form-label" data-translate="password">Password</label>
+                                <input type="password" id="password" name="password" class="form-input" required placeholder="Create a password">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="confirmPassword" class="form-label" data-translate="confirmPassword">Confirm Password</label>
+                                <input type="password" id="confirmPassword" name="confirmPassword" class="form-input" required placeholder="Confirm your password">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="flex items-center gap-sm">
+                                    <input type="checkbox" name="terms" required>
+                                    <span class="text-sm">I agree to the <a href="#" class="text-primary">Terms of Service</a> and <a href="#" class="text-primary">Privacy Policy</a></span>
+                                </label>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="flex items-center gap-sm">
+                                    <input type="checkbox" name="newsletter">
+                                    <span class="text-sm">Subscribe to our newsletter for design tips and updates</span>
+                                </label>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;" data-translate="register">Create Account</button>
+                        </form>
+                        
+                        <div class="text-center mt-lg">
+                            <p data-translate="alreadyHaveAccount">Already have an account?</p>
+                            <a href="login.html" class="btn btn-outline">Login</a>
+                        </div>
+                        
+                        <!-- Social Register -->
+                        <div class="social-login mt-lg">
+                            <div class="text-center mb-md">
+                                <span class="text-sm text-gray-500">Or register with</span>
+                            </div>
+                            <div class="flex gap-md">
+                                <button class="btn btn-outline flex-1">Google</button>
+                                <button class="btn btn-outline flex-1">Facebook</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom text-center">
+                <p>&copy; 2025 Hila Architecture & Interior Design. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../assets/js/main.js"></script>
+</body>
+</html>

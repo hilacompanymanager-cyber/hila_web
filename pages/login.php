@@ -9,40 +9,51 @@
 </head>
 <body>
   <script>
-  // Inline dev fallback: ensures postToUsers exists even if external script didn't load
-  (function(){
-    if (!window.__DEV_USERS__) {
-      window.__DEV_USERS__ = {
-        postToUsers: async function(data){
-          const readUsers = ()=>{ try { return JSON.parse(localStorage.getItem('dev_users')||'[]'); } catch(e){ return []; } }
-          const writeUsers = (u)=> localStorage.setItem('dev_users', JSON.stringify(u));
-          const setSession = (s)=> localStorage.setItem('dev_session', JSON.stringify(s));
-          const action = data.action || 'login';
-          if (action === 'register'){
-            if (!data.email || !data.password || !data.full_name) return { ok: false, json: { error: 'Email, password and full name are required' } };
-            const users = readUsers();
-            if (users.find(u => u.email === data.email)) return { ok: false, json: { error: 'User already exists' } };
-            const user = { id: Date.now(), username: data.email.split('@')[0], email: data.email, password: data.password, full_name: data.full_name, phone: data.phone || null, is_admin: false };
-            users.push(user); writeUsers(users);
-            return { ok: true, json: { success: true, message: 'User registered successfully' } };
-          }
-          if (action === 'login'){
-            const users = readUsers();
-            const user = users.find(u => u.email === data.email && u.password === data.password);
-            if (user){ const copy = Object.assign({}, user); delete copy.password; setSession(copy); return { ok: true, json: { success: true, user: copy } }; }
-            return { ok: false, json: { error: 'Invalid credentials' } };
-          }
-          return { ok: false, json: { error: 'Unknown action' } };
+  // Google Sign-In (Identity Services)
+  const GOOGLE_CLIENT_ID = "<?php echo htmlspecialchars(getenv('GOOGLE_CLIENT_ID') ?: ''); ?>";
+  (function() {
+    if (GOOGLE_CLIENT_ID) {
+      var s = document.createElement('script');
+      s.src = "https://accounts.google.com/gsi/client";
+      s.async = true; s.defer = true;
+      s.onload = function() {
+        try {
+          window.google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: async function(res){
+              try {
+                const r = await fetch('/api/users', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ action: 'google', id_token: res.credential })
+                });
+                const text = await r.text();
+                let json = null;
+                try { json = JSON.parse(text); } catch(e) {}
+                if (r.ok) {
+                  document.getElementById('msg').style.color = 'green';
+                  document.getElementById('msg').textContent = (json && (json.message || json.success)) || 'Signed in. Redirecting...';
+                  setTimeout(()=>location.href='/pages/dashboard.php', 800);
+                } else {
+                  document.getElementById('msg').style.color = 'red';
+                  document.getElementById('msg').textContent = (json && (json.error)) || text || 'Google sign-in failed';
+                }
+              } catch (err) {
+                document.getElementById('msg').style.color = 'red';
+                document.getElementById('msg').textContent = 'Error: ' + (err.message || err);
+              }
+            }
+          });
+          window.google.accounts.id.renderButton(document.getElementById('g_id_signin'), { theme: 'outline', size: 'large' });
+          try { var h = document.getElementById('g_id_hint'); if (h) h.style.display='none'; } catch(e){}
+        } catch (e) {
+          console.error('Google Identity init failed', e);
         }
       };
-
-      try {
-        var b = document.createElement('div');
-        b.id = 'dev-fallback-banner';
-        b.style = 'position:fixed;bottom:12px;right:12px;background:#fff7cc;color:#333;padding:8px 12px;border:1px solid #ffd24d;border-radius:6px;z-index:99999;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,0.08)';
-        b.textContent = 'Dev fallback active: API calls handled locally';
-        document.addEventListener('DOMContentLoaded', function(){ document.body.appendChild(b); setTimeout(()=>{ try{ b.style.display='none' }catch(e){} },5000); });
-      } catch (e) { /* ignore banner errors */ }
+      document.head.appendChild(s);
+    } else {
+      var place = document.getElementById('g_id_signin');
+      if (place) place.style.display = 'none';
     }
   })();
   </script>
@@ -65,7 +76,11 @@
     <div id="msg" style="margin-top:10px;color:red"></div>
   </div>
 
-  <script src="../assets/js/dev-users.js" onload="console.log('dev-users loaded')"></script>
+  <div style="max-width:600px;margin:6px auto 26px; text-align:center;">
+    <div id="g_id_signin" style="display:inline-block;margin-top:12px;"></div>
+    <div id="g_id_hint" style="margin-top:8px;color:#666;font-size:13px">To enable "Sign in with Google", set the server env var <code>GOOGLE_CLIENT_ID</code> and provide a Google OAuth client ID.</div>
+  </div>
+
   <script>
   document.getElementById('loginForm').addEventListener('submit', async function(e) {
     e.preventDefault();
@@ -74,35 +89,23 @@
 
     const msg = document.getElementById('msg');
     try {
-      if (window.__DEV_USERS__ && typeof window.__DEV_USERS__.postToUsers === 'function') {
-        const result = await window.__DEV_USERS__.postToUsers(data);
-        if (result.ok) {
-          msg.style.color = 'green';
-          msg.textContent = (result.json && (result.json.message || result.json.success)) || 'Logged in. Redirecting to dashboard...';
-          setTimeout(() => location.href='/pages/dashboard.php', 800);
-        } else {
-          msg.style.color = 'red';
-          msg.textContent = (result.json && (result.json.error || result.json.message)) || result.text || 'Login failed';
-        }
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      const text = await res.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch (_) { /* not JSON response */ }
+
+      if (res.ok) {
+        msg.style.color = 'green';
+        msg.textContent = (json && (json.message || json.success)) || 'Logged in. Redirecting to dashboard...';
+        setTimeout(() => location.href='/pages/dashboard.php', 800);
       } else {
-        const res = await fetch('/api/users', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        });
-
-        const text = await res.text();
-        let json = null;
-        try { json = JSON.parse(text); } catch (_) { /* not JSON response */ }
-
-        if (res.ok) {
-          msg.style.color = 'green';
-          msg.textContent = (json && (json.message || json.success)) || 'Logged in. Redirecting to dashboard...';
-          setTimeout(() => location.href='/pages/dashboard.php', 800);
-        } else {
-          msg.style.color = 'red';
-          msg.textContent = (json && (json.error || json.message)) || text || 'Login failed';
-        }
+        msg.style.color = 'red';
+        msg.textContent = (json && (json.error || json.message)) || text || 'Login failed';
       }
     } catch (err) {
       msg.style.color = 'red';
