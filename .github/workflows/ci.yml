@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [ feat/node-api, main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hila_website
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install psql client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Wait for Postgres
+        run: |
+          for i in {1..20}; do
+            pg_isready -h localhost -p 5432 -U postgres && break || sleep 1;
+          done
+
+      - name: Run migrations (schema)
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d hila_website -f database/schema.sql
+
+      - name: Start Node API
+        run: nohup node src/index.js &
+
+      - name: Wait for API
+        run: npx wait-on http://localhost:3000/health --timeout 20000
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Run E2E tests
+        run: npm run test:e2e
