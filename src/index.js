@@ -19,8 +19,16 @@ app.get('/health', (req, res) => res.json({ ok: true }));
 app.use('/api/users', usersRoute);
 const contactRoute = require('./routes/contact');
 const servicesRoute = require('./routes/services');
+const projectsRoute = require('./routes/projects');
+const chatRoute = require('./routes/chat');
+const ordersRoute = require('./routes/orders');
+const paymentsRoute = require('./routes/payments');
 app.use('/api/contact', contactRoute);
 app.use('/api/services', servicesRoute);
+app.use('/api/projects', projectsRoute);
+app.use('/api/chat', chatRoute);
+app.use('/api/orders', ordersRoute);
+app.use('/api/payments', paymentsRoute);
 
 app.get('/', (req, res) => {
   res.send('Hila API - Node/Express');
